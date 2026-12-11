@@ -1,0 +1,22 @@
+# автомасштабирование Deployment inference по загрузке CPU: от 2 до 3 реплик
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inference
+spec:
+  scaleTargetRef:                  # кого масштабировать
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inference
+  minReplicas: 2
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization        # процент от requests.cpu пода (250m)
+          averageUtilization: 70   # выше 175m в среднем на под: добавить реплику
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60   # уменьшать после минуты низкой нагрузки (по умолчанию 300 секунд)

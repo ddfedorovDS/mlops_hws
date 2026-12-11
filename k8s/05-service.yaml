@@ -1,0 +1,13 @@
+# постоянный адрес внутри кластера; раздаёт запросы готовым подам с меткой app: inference
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference
+spec:
+  type: ClusterIP                  # адрес доступен только внутри кластера
+  selector:
+    app: inference                 # на какие поды направлять запросы
+  ports:
+    - name: http
+      port: 8080                   # порт Service
+      targetPort: http             # порт контейнера с именем http (8080)

@@ -1,0 +1,74 @@
+# сервис инференса: две одинаковые реплики пода с моделью с тома inference-data
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference
+  labels:
+    app: inference
+spec:
+  replicas: 2                      # сколько подов держать всегда
+  revisionHistoryLimit: 5          # сколько старых версий хранить для отката
+  selector:
+    matchLabels:
+      app: inference               # Deployment управляет подами с такой меткой
+  strategy:
+    type: RollingUpdate            # обновление по одному поду, без остановки сервиса
+    rollingUpdate:
+      maxUnavailable: 0            # во время обновления готовых подов не меньше двух
+      maxSurge: 1                  # можно временно поднять третий под
+  template:                        # шаблон пода: по нему создаются реплики
+    metadata:
+      labels:
+        app: inference             # метка, по которой под найдут Deployment и Service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: server
+          image: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8
+          ports:
+            - name: http           # имя порта: на него ссылаются пробы и Service
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: inference-config   # все ключи ConfigMap становятся переменными окружения
+          resources:
+            requests:              # гарантировано поду
+              cpu: 250m
+              memory: 256Mi
+            limits:                # потолок
+              cpu: '1'             # один процесс uvicorn больше одного ядра не займёт
+              memory: 512Mi
+          readinessProbe:          # готов ли принимать запросы: пока нет, Service не шлёт трафик
+            httpGet:
+              path: /v2/health/ready
+              port: http
+            periodSeconds: 5       # проверять каждые 5 секунд
+            timeoutSeconds: 2      # ответ дольше 2 секунд считается неудачей
+            failureThreshold: 3    # 3 неудачи подряд: под убирается из Service
+          livenessProbe:           # жив ли процесс: если нет, контейнер перезапускается
+            httpGet:
+              path: /v2/health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3    # около 30 секунд без ответа до перезапуска
+          volumeMounts:
+            - name: model
+              mountPath: /models   # сюда подключается том с моделью
+              readOnly: true       # только чтение
+            - name: tmp
+              mountPath: /tmp      # единственная папка для записи, как --tmpfs /tmp в ДЗ 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: inference-data
+            readOnly: true         # том подключается только для чтения
+        - name: tmp
+          emptyDir: {}             # пустая временная папка, живёт столько же, сколько под

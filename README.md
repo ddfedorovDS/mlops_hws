@@ -150,6 +150,19 @@ kubectl rollout status deployment/inference
 kubectl rollout undo deployment/inference
 ~~~
 
+### Проверка HPA под нагрузкой
+
+Генератор нагрузки `loadtest/hpa_load.py` запускается отдельным подом внутри кластера и 2 минуты шлёт в Service запросы по 200 строк в 8 потоков:
+
+~~~bash
+kubectl -n hw2 run hpa-load --restart=Never \
+  --image="$(kubectl -n hw2 get deploy inference -o jsonpath='{.spec.template.spec.containers[0].image}')" \
+  --command -- python -c "$(cat loadtest/hpa_load.py)"
+kubectl -n hw2 get hpa inference -w      # реплик станет 3; через 1–2 минуты после конца нагрузки снова 2 (Ctrl+C — выйти)
+kubectl -n hw2 logs hpa-load             # итог: число запросов и ошибок
+kubectl -n hw2 delete pod hpa-load
+~~~
+
 ### Что проверено вручную (12.12.2026)
 
 - Обе реплики готовы через 8 секунд после применения; в EndpointSlice Service оба пода.

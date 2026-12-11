@@ -1,0 +1,34 @@
+# базовый образ: урезанный Debian с Python 3.13 (тег плавающий, закрепим по digest в CI)
+FROM python:3.13-slim
+
+# PYTHONDONTWRITEBYTECODE: не писать .pyc; PYTHONUNBUFFERED: логи сразу в вывод, без буфера;
+# OMP_NUM_THREADS=1: библиотеки вычислений не плодят потоки; MODEL_*: настройки сервиса
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
+    MODEL_NAME=cancer-tree \
+    MODEL_PATH=/app/model/model.onnx \
+    MODEL_VERSION=1 \
+    SERVER_VERSION=0.1.0
+
+# рабочая папка внутри образа; дальше все пути относительно /app
+WORKDIR /app
+
+# сначала только список зависимостей: этот слой кэшируется, пока requirements.txt не изменится
+COPY requirements.txt .
+# --require-hashes: ставить только пакеты с совпавшим хэшем; --no-cache-dir: не хранить кэш pip в образе
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+
+# код и модель — после зависимостей: их правка не заставит переустанавливать библиотеки
+COPY app/ app/
+COPY model/model.onnx model/model.onnx
+
+# пользователь без прав администратора; --no-create-home: домашняя папка не нужна
+RUN useradd --uid 10001 --no-create-home app
+USER 10001
+
+# документирует порт; публикуется он флагом -p при запуске
+EXPOSE 8080
+
+# один процесс uvicorn; 0.0.0.0 — принимать подключения не только изнутри контейнера
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--timeout-graceful-shutdown", "10"]

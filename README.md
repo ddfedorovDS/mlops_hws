@@ -10,7 +10,7 @@
 | | |
 |---|---|
 | Образ | `ghcr.io/ddfedorovds/cancer-oip:0.1.0` (публичный) |
-| Digest | `sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8` |
+| Digest | `sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699` |
 | Модель | `cancer-tree`: DecisionTreeClassifier, рак груди, 30 числовых признаков, переведён в ONNX |
 | Протокол | Open Inference Protocol v2, REST, порт 8080 |
 | Размер в registry | около 99 МБ |
@@ -141,11 +141,11 @@ curl -X POST localhost:8080/v2/models/cancer-tree/infer \
 
 | Версия | Digest | Чем отличается |
 |---|---|---|
-| 0.1.0 | `sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8` | в манифестах; `GET /v2` → `"version": "0.1.0"` |
-| 0.2.0 | `sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad` | `GET /v2` → `"version": "0.2.0"`; pip удалён из образа |
+| 0.1.0 | `sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699` | в манифестах; `GET /v2` → `"version": "0.1.0"` |
+| 0.2.0 | `sha256:4a5c8f6d30e9f526d3b4b9d132d262d268de60efc4f0f2aa388b1dfdf67d2dbe` | `GET /v2` → `"version": "0.2.0"`; pip удалён из образа |
 
 ~~~bash
-kubectl set image deployment/inference server=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad
+kubectl set image deployment/inference server=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:4a5c8f6d30e9f526d3b4b9d132d262d268de60efc4f0f2aa388b1dfdf67d2dbe
 kubectl rollout status deployment/inference
 kubectl rollout undo deployment/inference
 ~~~
@@ -166,7 +166,8 @@ kubectl rollout undo deployment/inference
 - `scaleDown.stabilizationWindowSeconds: 60` вместо 300 по умолчанию, чтобы проверка не ждала 5 минут. В проде такое короткое окно приводит к частой смене числа реплик.
 - В Deployment оставлено `replicas: 2`, как требует условие. `kubectl apply` сбрасывает число реплик к 2, дальше им снова управляет HPA.
 - Ключи `check.yaml` составлены по тексту условия: шаблона от курса не было.
-- Доп. задание с базой признаков пока не сделано.
+- Образы 0.1.0 и 0.2.0 содержат варианты linux/amd64 и linux/arm64 (Mac на чипах M1–M4). Вариант arm64 добавлен workflow `add-arm64` из исходников тех же git-тегов; вариант amd64 не пересобирался.
+- Доп. задание с базой признаков не делалось.
 
 ### Самопроверка
 

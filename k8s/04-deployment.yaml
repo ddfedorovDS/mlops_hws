@@ -26,7 +26,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: server
-          image: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8
+          image: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699
           ports:
             - name: http           # имя порта: на него ссылаются пробы и Service
               containerPort: 8080

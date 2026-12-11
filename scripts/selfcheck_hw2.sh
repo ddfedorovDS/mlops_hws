@@ -4,8 +4,8 @@
 set -Eeuo pipefail          # -E: ловушка ERR срабатывает и внутри функций
 
 NS=${1:-hw2-check}
-IMG1=ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8
-IMG2=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad
+IMG1=ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699
+IMG2=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:4a5c8f6d30e9f526d3b4b9d132d262d268de60efc4f0f2aa388b1dfdf67d2dbe
 K="kubectl -n $NS"          # все команды kubectl в проверочном namespace
 PF_PID=''
 

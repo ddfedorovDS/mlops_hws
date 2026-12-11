@@ -1,0 +1,10 @@
+[project]
+name = "cancer-oip"
+version = "0.1.0"
+description = "сервис инференса по Open Inference Protocol (ДЗ 1 и ДЗ 2)"
+# ==3.13.*: та же версия Python, что будет в образе
+requires-python = "==3.13.*"
+dependencies = [
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+]

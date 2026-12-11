@@ -1,0 +1,55 @@
+{
+  "source": {
+    "hf_repo": "scikit-learn/cancer-prediction-trees",
+    "revision": "42ec3e776b54c79057eddc0bf52b5dd1975cd440",
+    "file": "model.pkl",
+    "sha256": "63d7dab53252fa382eef394c93d5768be35eacbb0416ca85fa125386b52e8a16"
+  },
+  "onnx_sha256": "f0979a704d57a9e8b87af527081b881ea8fda9162387aa78bfd9d04e5c04c4fe",
+  "versions": {
+    "sklearn": "0.24.1",
+    "skl2onnx": "1.16.0",
+    "onnx": "1.15.0",
+    "target_opset": 17
+  },
+  "features": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "x9",
+    "x10",
+    "x11",
+    "x12",
+    "x13",
+    "x14",
+    "x15",
+    "x16",
+    "x17",
+    "x18",
+    "x19",
+    "x20",
+    "x21",
+    "x22",
+    "x23",
+    "x24",
+    "x25",
+    "x26",
+    "x27",
+    "x28",
+    "x29"
+  ],
+  "classes": {
+    "0": "malignant",
+    "1": "benign"
+  },
+  "notes": [
+    "ccp_alpha = 0.0: подрезки CCP нет, хотя карточка модели её указывает",
+    "дерево выращено до чистых листьев: вероятности только 0 и 1"
+  ]
+}

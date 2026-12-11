@@ -167,3 +167,7 @@ kubectl rollout undo deployment/inference
 - В Deployment оставлено `replicas: 2`, как требует условие. `kubectl apply` сбрасывает число реплик к 2, дальше им снова управляет HPA.
 - Ключи `check.yaml` составлены по тексту условия: шаблона от курса не было.
 - Доп. задание с базой признаков пока не сделано.
+
+### Самопроверка
+
+`bash scripts/selfcheck_hw2.sh` повторяет критерии проверки в новом namespace `hw2-check`: применяет `k8s/`, проверяет реплики, DNS, port-forward, ConfigMap, PVC и Job, пробы, обновление и откат, метрики HPA, а в конце удаляет namespace (`KEEP=1` оставляет его). Нагрузку для проверки HPA даёт `loadtest/hpa_load.py`.

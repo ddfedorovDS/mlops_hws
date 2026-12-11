@@ -66,6 +66,10 @@ jobs:
           curl -sf -X POST localhost:8080/v2/models/cancer-tree/infer \
             -H 'Content-Type: application/json' -d @examples/infer_request.json | tee out.json
           test "$(jq -c '.outputs[0].data' out.json)" = '[0,1,0]'
+          # для git-тега версия в метаданных обязана совпадать с тегом: v0.2.0 -> 0.2.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            test "$(curl -sf localhost:8080/v2 | jq -r .version)" = "${GITHUB_REF_NAME#v}"
+          fi
           docker rm -f svc
 
       # 3. теги: sha-<коммит> всегда; 0.1.0 — при push git-тега v0.1.0

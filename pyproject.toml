@@ -1,6 +1,6 @@
 [project]
 name = "cancer-oip"
-version = "0.1.0"
+version = "0.2.0"
 description = "сервис инференса по Open Inference Protocol (ДЗ 1 и ДЗ 2)"
 # ==3.13.*: та же версия Python, что будет в образе
 requires-python = "==3.13.*"

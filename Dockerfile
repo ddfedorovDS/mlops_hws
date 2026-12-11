@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MODEL_NAME=cancer-tree \
     MODEL_PATH=/app/model/model.onnx \
     MODEL_VERSION=1 \
-    SERVER_VERSION=0.1.0
+    SERVER_VERSION=0.2.0
 
 # рабочая папка внутри образа; дальше все пути относительно /app
 WORKDIR /app
@@ -17,7 +17,9 @@ WORKDIR /app
 # сначала только список зависимостей: этот слой кэшируется, пока requirements.txt не изменится
 COPY requirements.txt .
 # --require-hashes: ставить только пакеты с совпавшим хэшем; --no-cache-dir: не хранить кэш pip в образе
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+# pip нужен только для установки: после неё удаляем его из образа (меньше инструментов для атакующего, чище SBOM)
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && pip uninstall --yes pip
 
 # код и модель — после зависимостей: их правка не заставит переустанавливать библиотеки
 COPY app/ app/

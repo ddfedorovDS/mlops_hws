@@ -1,0 +1,15 @@
+[project]
+name = "convert"
+version = "0.1.0"
+description = "разовая конвертация model.pkl (sklearn 0.24.1) в ONNX и сверка прогнозов"
+# ==3.9.*: только Python 3.9 — sklearn 0.24.1 выпускался под 3.6-3.9
+requires-python = "==3.9.*"
+dependencies = [
+    "scikit-learn==0.24.1",   # версия, которой сохранена модель
+    "numpy==1.23.5",          # последняя ветка numpy, с которой работает sklearn 0.24
+    "scipy==1.8.1",           # в scipy 1.9+ нет pinv2, без него sklearn 0.24 не импортируется
+    "joblib==1.5.3",          # модель сохранена joblib.dump
+    "skl2onnx==1.16.0",       # конвертер sklearn -> ONNX
+    "onnx==1.15.0",           # в onnx 1.16+ нет модуля mapping, нужного skl2onnx 1.16
+    # чтобы прогнать ONNX-модель и сверить с sklearn
+]

@@ -1,5 +1,5 @@
-# базовый образ: урезанный Debian с Python 3.13 (тег плавающий, закрепим по digest в CI)
-FROM python:3.13-slim
+# базовый образ: Debian slim с Python 3.13, закреплён по digest (тег сам по себе плавающий)
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 # PYTHONDONTWRITEBYTECODE: не писать .pyc; PYTHONUNBUFFERED: логи сразу в вывод, без буфера;
 # OMP_NUM_THREADS=1: библиотеки вычислений не плодят потоки; MODEL_*: настройки сервиса

@@ -43,6 +43,8 @@ jobs:
       packages: write                      # право публиковать образы в GHCR
     steps:
       - uses: actions/checkout@v5
+      # эмуляция arm64: чтобы собирать образ и под Mac на чипах M1–M4
+      - uses: docker/setup-qemu-action@v3
       # buildx — сборщик образов с кэшем слоёв
       - uses: docker/setup-buildx-action@v3
 
@@ -99,6 +101,7 @@ jobs:
         with:
           context: .
           push: true
+          platforms: linux/amd64,linux/arm64   # обычные серверы и Mac на M-чипах
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 

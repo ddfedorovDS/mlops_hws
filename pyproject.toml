@@ -10,3 +10,14 @@ dependencies = [
     "onnxruntime>=1.32.0",
     "uvicorn>=0.56.0",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+# корень репозитория в путях импорта: тогда в тестах работает from app.main import app
+pythonpath = ["."]
+testpaths = ["tests"]

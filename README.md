@@ -3,7 +3,7 @@
 ![ci](https://github.com/ddfedorovDS/mlops_hws/actions/workflows/ci.yml/badge.svg)
 
 Домашнее задание 1: модель с Hugging Face → ONNX → веб-сервис по [Open Inference Protocol](https://github.com/kserve/open-inference-protocol) (REST) → Docker-образ → CI/CD → публичный registry → нагрузочный тест.
-Домашнее задание 2 (Kubernetes) будет в этом же репозитории, в `k8s/`.
+Домашнее задание 2 (Kubernetes) — раздел «ДЗ 2: Kubernetes» в конце файла, манифесты в `k8s/`.
 
 ## Коротко
 
@@ -61,7 +61,7 @@ curl -X POST localhost:8080/v2/models/cancer-tree/infer \
 `.github/workflows/ci.yml`, при каждом push и pull request:
 
 1. `test`: окружение строго по `uv.lock`, 24 теста (метаданные, сверка 569 строк с sklearn через HTTP, 18 видов неверных запросов, мини-фаззер на 500 случайных запросов), проверка, что `requirements.txt` совпадает с `uv.lock`.
-2. `image`: сборка образа, запуск и проверка ответа и размера (меньше 1 ГБ), публикация в GHCR (теги `sha-<коммит>` и версия по git-тегу `v*`), SBOM в артефактах запуска.
+2. `image`: сборка образа, запуск и проверка ответа и размера (меньше 1 ГБ), публикация в GHCR (теги `sha-<коммит>` и версия по git-тегу `v*`), SBOM в артефактах запуска. Для git-тега версия в `GET /v2` обязана совпадать с тегом, иначе образ не публикуется.
 
 ## Нагрузочный тест
 
@@ -77,7 +77,7 @@ Locust, контейнер с `--cpus=4 --memory=16g`. Подробности и
 ## Состав образа
 
 - База: `python:3.13-slim`, закреплена по digest; запуск не от root (uid 10001).
-- Прямые зависимости: `fastapi`, `uvicorn`, `onnxruntime`, `numpy`. Остальные Python-пакеты в образе — их транзитивные зависимости: `pydantic`, `pydantic-core`, `starlette`, `anyio`, `h11`, `click`, `idna`, `typing-extensions`, `typing-inspection`, `annotated-types`, `annotated-doc`, `opentelemetry-api` (от fastapi), `protobuf`, `flatbuffers`, `packaging` (от onnxruntime). Плюс `pip` из базового образа.
+- Прямые зависимости: `fastapi`, `uvicorn`, `onnxruntime`, `numpy`. Остальные Python-пакеты в образе — их транзитивные зависимости: `pydantic`, `pydantic-core`, `starlette`, `anyio`, `h11`, `click`, `idna`, `typing-extensions`, `typing-inspection`, `annotated-types`, `annotated-doc`, `opentelemetry-api` (от fastapi), `protobuf`, `flatbuffers`, `packaging` (от onnxruntime). Плюс `pip` из базового образа; в версии 0.2.0 он удалён (сверху лёг слой с пометкой удаления, поэтому размер образа не изменился).
 - Устанавливаются по `requirements.txt` с хэшами (`pip --require-hashes`).
 - `pytest`, `httpx2`, `locust`, sklearn и skl2onnx в образ не входят.
 
@@ -102,3 +102,68 @@ docker build -t cancer-oip:dev .                    # образ
 cd convert && uv sync && uv run python inspect_pickle.py && uv run python convert.py   # конвертация
 bash loadtest/run_load.sh                           # нагрузочный тест (из корня репозитория)
 ~~~
+
+## ДЗ 2: Kubernetes
+
+Сервис из ДЗ 1 в локальном кластере kind. Манифесты — в `k8s/`, параметры для скрипта проверки — в `check.yaml`. Namespace в манифестах не указан: проверка применяет их в своём.
+
+| Файл | Объект | Что делает |
+|---|---|---|
+| `k8s/01-configmap.yaml` | ConfigMap `inference-config` | `MODEL_NAME=cancer-tree`, `MODEL_PATH=/models/model.onnx` |
+| `k8s/02-pvc.yaml` | PVC `inference-data` | диск 100Mi для файлов модели |
+| `k8s/03-job.yaml` | Job `model-download` | скачивает `model.onnx` с git-тега `v0.1.0`, сверяет SHA256, пишет на PVC; если верный файл уже есть, не качает |
+| `k8s/04-deployment.yaml` | Deployment `inference` | 2 реплики, образ по digest, requests 250m/128Mi, limits 1 CPU/256Mi, readiness и liveness, том `/models` только для чтения |
+| `k8s/05-service.yaml` | Service `inference` | ClusterIP, порт 8080 |
+| `k8s/06-hpa.yaml` | HPA `inference` | от 2 до 3 реплик, цель 70% CPU от requests |
+
+### Запуск
+
+~~~bash
+kind create cluster --config cluster/kind.yaml          # kind v0.33.0, Kubernetes 1.34.11
+# metrics-server для HPA; в kind сертификаты kubelet самоподписанные, отсюда флаг --kubelet-insecure-tls
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.0/components.yaml
+kubectl patch deployment metrics-server -n kube-system --type json \
+  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+
+kubectl create namespace hw2
+kubectl apply -n hw2 -f k8s/
+kubectl -n hw2 wait --for=condition=complete job/model-download --timeout=300s
+kubectl -n hw2 rollout status deployment/inference --timeout=180s
+
+kubectl -n hw2 port-forward service/inference 8080:8080 &
+curl -X POST localhost:8080/v2/models/cancer-tree/infer \
+  -H 'Content-Type: application/json' -d @examples/infer_request.json
+~~~
+
+Внутри кластера сервис доступен по имени `inference` (полное имя `inference.<namespace>.svc.cluster.local`, порт 8080).
+
+### Версии образа, обновление и откат
+
+| Версия | Digest | Чем отличается |
+|---|---|---|
+| 0.1.0 | `sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8` | в манифестах; `GET /v2` → `"version": "0.1.0"` |
+| 0.2.0 | `sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad` | `GET /v2` → `"version": "0.2.0"`; pip удалён из образа |
+
+~~~bash
+kubectl set image deployment/inference server=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad
+kubectl rollout status deployment/inference
+kubectl rollout undo deployment/inference
+~~~
+
+### Что проверено вручную (12.12.2026)
+
+- Обе реплики готовы через 8 секунд после применения; в EndpointSlice Service оба пода.
+- Из отдельного пода имя `inference` разрешается в ClusterIP, инференс отвечает `[0, 1, 0]`; через port-forward работают метаданные и инференс.
+- Смена `MODEL_NAME` в ConfigMap и `kubectl rollout restart` → новое имя в метаданных, старое отвечает 400.
+- Job отработал один раз, примерно за 20 секунд. Под, созданный после удаления реплики, видит тот же файл (то же время записи и SHA256), Job при этом не перезапускался. Запись в `/models` из пода запрещена.
+- После удаления пода Deployment возвращается к 2/2 примерно за 8 секунд; в событиях видно, что readiness не пускала трафик, пока uvicorn не поднялся.
+- Обновление 0.1.0 → 0.2.0 и откат подтверждены по `GET /v2`, причины записаны в `kubectl rollout history`.
+- HPA: под нагрузкой из `loadtest/hpa_load.py` (418 запросов в секунду по 200 строк) реплик стало 3 примерно через 30 секунд; через 75 секунд после снятия нагрузки снова 2. CPU пода под нагрузкой 750–930m, память 50–55Mi.
+
+### Решения и ограничения
+
+- PVC `ReadWriteOnce`: на одноузловом кластере его делят все поды. В многоузловом понадобится хранилище с `ReadOnlyMany` или привязка подов к одному узлу.
+- `scaleDown.stabilizationWindowSeconds: 60` вместо 300 по умолчанию, чтобы проверка не ждала 5 минут. В проде такое короткое окно приводит к частой смене числа реплик.
+- В Deployment оставлено `replicas: 2`, как требует условие. `kubectl apply` сбрасывает число реплик к 2, дальше им снова управляет HPA.
+- Ключи `check.yaml` составлены по тексту условия: шаблона от курса не было.
+- Доп. задание с базой признаков пока не сделано.

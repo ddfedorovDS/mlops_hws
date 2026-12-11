@@ -1,0 +1,26 @@
+# параметры для скрипта проверки ДЗ 2
+# шаблона от курса не было: ключи составлены по тексту условия (транспорт, порт, пример запроса, доп. задания)
+transport: http                            # http или grpc
+port: 8080                                 # порт Service inference
+request: examples/infer_request.json       # пример inference-запроса, Open Inference Protocol v2 (REST)
+model_name: cancer-tree                    # имя модели в путях /v2/models/<имя>
+metadata_path: /v2/models/cancer-tree      # метаданные модели
+infer_path: /v2/models/cancer-tree/infer   # инференс
+
+bonus:
+  rollout:                                 # обновление и откат
+    enabled: true
+    deployment: inference
+    container: server                      # имя контейнера в Deployment inference
+    image_v1: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8
+    image_v2: ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:828366a6aab9ddf31255fba35477f51ba8f4b5689cc5ea8f8b8870e85077f5ad
+    version_v1: '0.1.0'                    # что отвечает GET /v2 в поле version
+    version_v2: '0.2.0'
+  hpa:                                     # автомасштабирование по CPU
+    enabled: true
+    name: inference
+    min_replicas: 2
+    max_replicas: 3
+    load_script: loadtest/hpa_load.py      # генератор нагрузки изнутри кластера
+  feature_db:                              # база признаков и Secret inference-db
+    enabled: false

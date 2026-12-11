@@ -36,10 +36,10 @@ spec:
           resources:
             requests:              # гарантировано поду
               cpu: 250m
-              memory: 256Mi
+              memory: 128Mi          # замер kubectl top: 50-55Mi в покое и под нагрузкой
             limits:                # потолок
               cpu: '1'             # один процесс uvicorn больше одного ядра не займёт
-              memory: 512Mi
+              memory: 256Mi
           readinessProbe:          # готов ли принимать запросы: пока нет, Service не шлёт трафик
             httpGet:
               path: /v2/health/ready

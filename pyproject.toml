@@ -5,6 +5,8 @@ description = "сервис инференса по Open Inference Protocol (Д�
 # ==3.13.*: та же версия Python, что будет в образе
 requires-python = "==3.13.*"
 dependencies = [
+    "fastapi>=0.167.0",
     "numpy>=2.5.5",
     "onnxruntime>=1.32.0",
+    "uvicorn>=0.56.0",
 ]

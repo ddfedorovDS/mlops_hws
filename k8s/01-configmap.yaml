@@ -1,0 +1,8 @@
+# настройки сервиса: Deployment и Job берут отсюда переменные окружения
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inference-config
+data:
+  MODEL_NAME: cancer-tree          # имя модели в путях /v2/models/<имя> и в метаданных
+  MODEL_PATH: /models/model.onnx   # путь к файлу модели внутри пода; /models — точка монтирования тома

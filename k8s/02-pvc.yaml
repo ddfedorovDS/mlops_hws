@@ -1,0 +1,11 @@
+# заявка на диск для файлов модели; диск создаёт StorageClass по умолчанию (в kind: local-path)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inference-data
+spec:
+  accessModes:
+    - ReadWriteOnce        # том подключается к одному узлу; поды на этом узле могут делить его
+  resources:
+    requests:
+      storage: 100Mi       # с запасом: model.onnx весит около 2 КБ

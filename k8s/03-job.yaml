@@ -1,0 +1,70 @@
+# разовая задача: скачать model.onnx, сверить SHA256 и положить на том inference-data
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: model-download
+spec:
+  backoffLimit: 3                    # сколько раз повторять при ошибке, потом Job считается упавшим
+  template:
+    spec:
+      restartPolicy: Never           # упавший под не перезапускается на месте, Job создаёт новый
+      securityContext:
+        runAsNonRoot: true           # запрет запуска от root
+        runAsUser: 10001             # тот же пользователь, что в образе
+      containers:
+        - name: download
+          # наш образ из ДЗ 1: в нём есть Python; тег для человека, digest для точности
+          image: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:e62dc676ae5e8469e5e212bcbf5e03d55e7360eb56e07386a38730c1614279f8
+          command: ['python', '-c']  # заменяет CMD образа: вместо uvicorn выполнить скрипт ниже
+          args:
+            - |
+              import hashlib, os, pathlib, sys, urllib.request
+
+              url = os.environ['MODEL_URL']
+              expected = os.environ['MODEL_SHA256']
+              dest = pathlib.Path(os.environ['MODEL_PATH'])
+
+              if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == expected:
+                  print(f'{dest} already present, sha256 ok, download skipped')
+                  sys.exit(0)
+
+              with urllib.request.urlopen(url, timeout=60) as resp:
+                  data = resp.read()
+              got = hashlib.sha256(data).hexdigest()
+              if got != expected:
+                  sys.exit(f'sha256 mismatch: got {got}, expected {expected}')
+
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              tmp = dest.with_name(dest.name + '.tmp')
+              tmp.write_bytes(data)
+              os.replace(tmp, dest)
+              print(f'saved {dest}: {len(data)} bytes, sha256 {got}')
+          env:
+            - name: MODEL_URL        # файл из репозитория на git-теге v0.1.0
+              value: https://raw.githubusercontent.com/ddfedorovDS/mlops_hws/v0.1.0/model/model.onnx
+            - name: MODEL_SHA256     # ожидаемый хэш: при несовпадении Job падает и файл не пишется
+              value: f0979a704d57a9e8b87af527081b881ea8fda9162387aa78bfd9d04e5c04c4fe
+            - name: MODEL_PATH       # путь из того же ConfigMap, что у сервиса
+              valueFrom:
+                configMapKeyRef:
+                  name: inference-config
+                  key: MODEL_PATH
+          volumeMounts:
+            - name: model
+              mountPath: /models     # сюда подключается том; MODEL_PATH должен лежать внутри
+          resources:
+            requests:                # сколько планировщик резервирует под контейнер
+              cpu: 50m               # 50 милли-ядер = 0,05 ядра
+              memory: 64Mi
+            limits:                  # потолок: за превышение памяти контейнер убивают, CPU притормаживают
+              cpu: 500m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true   # писать можно только на том /models
+            capabilities:
+              drop: ['ALL']                # убрать все особые права Linux
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: inference-data      # PVC из 02-pvc.yaml

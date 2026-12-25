@@ -5,7 +5,7 @@ set -Eeuo pipefail          # -E: ловушка ERR срабатывает и �
 
 NS=${1:-hw2-check}
 IMG1=ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699
-IMG2=ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:4a5c8f6d30e9f526d3b4b9d132d262d268de60efc4f0f2aa388b1dfdf67d2dbe
+IMG2=ghcr.io/ddfedorovds/cancer-oip:0.3.0@sha256:dd17a12d224d8d23f67283028377ecd0be0d21fb8f35e4308f58b881826a8592
 K="kubectl -n $NS"          # все команды kubectl в проверочном namespace
 PF_PID=''
 
@@ -127,14 +127,16 @@ echo "== доп. 6. обновление и откат по метаданным
 $K set image deployment/inference server="$IMG2"
 wait_two_pods
 pf_start
-test "$(curl -sf localhost:18080/v2 | jget "['version']")" = 0.2.0
+test "$(curl -sf localhost:18080/v2 | jget "['version']")" = 0.3.0
+test "$(curl -sf localhost:18080/v2/models/cancer-tree | jget "['versions'][0]")" = 2
 pf_stop
 $K rollout undo deployment/inference
 wait_two_pods
 pf_start
 test "$(curl -sf localhost:18080/v2 | jget "['version']")" = 0.1.0
+test "$(curl -sf localhost:18080/v2/models/cancer-tree | jget "['versions'][0]")" = 1
 pf_stop
-echo 'OK: обновление до 0.2.0 и откат на 0.1.0 видны в GET /v2'
+echo 'OK: обновление до 0.3.0 и откат на 0.1.0 видны в GET /v2 и в метаданных модели'
 
 echo "== доп. 7. HPA получает метрики (нагрузочный тест: loadtest/hpa_load.py)"
 for i in $(seq 1 24); do

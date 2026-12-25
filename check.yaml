@@ -1,26 +1,10 @@
-# параметры для скрипта проверки ДЗ 2
-# шаблона от курса не было: ключи составлены по тексту условия (транспорт, порт, пример запроса, доп. задания)
-transport: http                            # http или grpc
-port: 8080                                 # порт Service inference
-request: examples/infer_request.json       # пример inference-запроса, Open Inference Protocol v2 (REST)
-model_name: cancer-tree                    # имя модели в путях /v2/models/<имя>
-metadata_path: /v2/models/cancer-tree      # метаданные модели
-infer_path: /v2/models/cancer-tree/infer   # инференс
-
-bonus:
-  rollout:                                 # обновление и откат
-    enabled: true
-    deployment: inference
-    container: server                      # имя контейнера в Deployment inference
-    image_v1: ghcr.io/ddfedorovds/cancer-oip:0.1.0@sha256:612bda1c76a9e95be2524ac80889836774a76c44e2cc3d49b9277726330af699
-    image_v2: ghcr.io/ddfedorovds/cancer-oip:0.2.0@sha256:4a5c8f6d30e9f526d3b4b9d132d262d268de60efc4f0f2aa388b1dfdf67d2dbe
-    version_v1: '0.1.0'                    # что отвечает GET /v2 в поле version
-    version_v2: '0.2.0'
-  hpa:                                     # автомасштабирование по CPU
-    enabled: true
-    name: inference
-    min_replicas: 2
-    max_replicas: 3
-    load_script: loadtest/hpa_load.py      # генератор нагрузки изнутри кластера
-  feature_db:                              # база признаков и Secret inference-db
-    enabled: false
+# параметры для программы проверки ДЗ 2; ключи восстановлены по самой программе
+transport: http                         # REST поверх HTTP
+port: 8080                              # порт Service inference и контейнера
+request: examples/infer_request.json    # пример inference-запроса (Open Inference Protocol v2)
+# доп. 6: образ для обновления; программа сравнивает метаданные модели GET /v2/models/cancer-tree:
+# у образа в Deployment (0.1.0) versions ["1"], у образа 0.3.0 versions ["2"]
+updateImage: ghcr.io/ddfedorovds/cancer-oip:0.3.0@sha256:dd17a12d224d8d23f67283028377ecd0be0d21fb8f35e4308f58b881826a8592
+container: server                       # имя контейнера в этом Deployment
+hpa: true                               # доп. 7: HPA inference, от 2 до 3 реплик по CPU
+# блока db нет: доп. задание с базой признаков не делалось

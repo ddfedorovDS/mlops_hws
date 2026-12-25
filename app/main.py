@@ -21,9 +21,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / 'model' / 'model.onnx'
 MODEL_NAME = os.environ.get('MODEL_NAME', 'cancer-tree')
 MODEL_PATH = os.environ.get('MODEL_PATH', str(DEFAULT_MODEL_PATH))
-MODEL_VERSION = os.environ.get('MODEL_VERSION', '1')
+MODEL_VERSION = os.environ.get('MODEL_VERSION', '2')
 SERVER_NAME = 'cancer-oip'
-SERVER_VERSION = os.environ.get('SERVER_VERSION', '0.2.0')
+SERVER_VERSION = os.environ.get('SERVER_VERSION', '0.3.0')
 MAX_BATCH = 1024                      # больше строк за запрос не принимаем: защита памяти от огромных shape
 
 # Enum с одним значением: в OpenAPI-схеме путь получит ровно одно допустимое имя модели и версию,

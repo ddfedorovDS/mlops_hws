@@ -8,8 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OMP_NUM_THREADS=1 \
     MODEL_NAME=cancer-tree \
     MODEL_PATH=/app/model/model.onnx \
-    MODEL_VERSION=1 \
-    SERVER_VERSION=0.2.0
+    MODEL_VERSION=2 \
+    SERVER_VERSION=0.3.0
 
 # рабочая папка внутри образа; дальше все пути относительно /app
 WORKDIR /app
